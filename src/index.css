@@ -173,6 +173,9 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   border-color: #e7e7f2;
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
+.connection-panel { @apply grid gap-3 p-4 sm:p-6; }
+.connection-panel code { @apply mt-2 block w-fit max-w-full rounded-lg px-3 py-2 break-all; background: #f0eeff; color: var(--color-accent); }
+.connection-panel button { @apply justify-self-start; }
 .export-button { @apply text-accent; }
 .export-button:hover { background: #eeecff; }
 
@@ -198,6 +201,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   border-color: #deddef;
 }
 .bill-form textarea { @apply resize-y; }
+.backup-file::file-selector-button { @apply mr-2 rounded-lg px-3 py-1.5 font-semibold; background: #eeecff; color: var(--color-accent); }
+.button:disabled { @apply cursor-not-allowed; }
 .modal-actions { @apply flex flex-wrap justify-end gap-2; }
 .delete-confirmation { @apply grid gap-3; }
 .danger { background: #a1253d; color: white; }

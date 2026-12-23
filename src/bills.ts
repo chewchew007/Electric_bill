@@ -17,6 +17,7 @@ export const shortMonths = [
 
 export const storageKey = 'electricbill.bills.v1'
 export const demoStorageKey = 'electricbill.demo.v1'
+export type ImportResult = { added: number; skipped: number }
 const monthIdPattern = /^\d{4}-(0[1-9]|1[0-2])$/
 const numberFormat = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 2 })
 
@@ -37,10 +38,35 @@ export function isBill(value: unknown): value is Bill {
   if (!value || typeof value !== 'object') return false
   const { id, amount, units, note } = value as Partial<Bill>
   return typeof id === 'string' && monthIdPattern.test(id) &&
-    (amount === undefined || (typeof amount === 'number' && Number.isFinite(amount) && amount >= 0)) &&
-    (units === undefined || (typeof units === 'number' && Number.isFinite(units) && units >= 0)) &&
-    (note === undefined || typeof note === 'string') &&
+    (amount === undefined || (typeof amount === 'number' && amount >= 0 && amount <= 999999999)) &&
+    (units === undefined || (typeof units === 'number' && units >= 0 && units <= 999999999)) &&
+    (note === undefined || (typeof note === 'string' && note.length <= 500)) &&
     (amount !== undefined || units !== undefined || Boolean(note?.trim()))
+}
+
+export function parseBillBackup(text: string): Bill[] {
+  let data: unknown
+  try {
+    data = JSON.parse(text.replace(/^\uFEFF/, ''))
+  } catch {
+    throw new Error('ไฟล์นี้อ่านเป็น JSON ไม่ได้')
+  }
+  const backup = data as { version?: unknown; bills?: unknown } | null
+  if (backup?.version !== 1 || !Array.isArray(backup.bills)) {
+    throw new Error('เลือกไฟล์ JSON ที่ส่งออกจากแอปค่าไฟบ้าน')
+  }
+  const records = backup.bills
+  if (!records.every(isBill)) {
+    throw new Error('ไฟล์มีรายการค่าไฟที่ไม่ถูกต้อง กรุณาตรวจสอบก่อนนำเข้า')
+  }
+  if (new Set(records.map(({ id }) => id)).size !== records.length) {
+    throw new Error('ไฟล์มีเดือนที่ซ้ำกัน กรุณาตรวจสอบก่อนนำเข้า')
+  }
+  return records.map(({ id, amount, units, note }) => ({ id, amount, units, note }))
+}
+
+export function billChanged(before: Bill, after: Bill) {
+  return before.amount !== after.amount || before.units !== after.units || before.note !== after.note
 }
 
 export function sortBills(bills: Bill[]) {

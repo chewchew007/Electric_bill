@@ -1,0 +1,33 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function allowedDevice() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'anonymous'
+        && exists(/databases/$(database)/documents/allowedDevices/$(request.auth.uid));
+    }
+
+    function validMeasurement(data, field) {
+      return !(field in data) ||
+        (data[field] is number && data[field] >= 0 && data[field] <= 999999999);
+    }
+
+    function validBill(month, data) {
+      return month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
+        && data.keys().hasOnly(['amount', 'units', 'note'])
+        && validMeasurement(data, 'amount')
+        && validMeasurement(data, 'units')
+        && (!('note' in data) || (data.note is string && data.note.size() <= 500))
+        && (('amount' in data) || ('units' in data) ||
+          (('note' in data) && data.note.size() > 0));
+    }
+
+    match /bills/{month} {
+      allow read, delete: if allowedDevice();
+      allow create, update: if allowedDevice() && validBill(month, request.resource.data);
+    }
+
+    // Only the project administrator manages allowedDevices in the Firebase Console.
+  }
+}

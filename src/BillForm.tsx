@@ -7,20 +7,23 @@ export function BillForm({ bill, bills, onClose, onSave }: {
   bill?: Bill
   bills: Bill[]
   onClose: () => void
-  onSave: (bill: Bill) => void
+  onSave: (bill: Bill, previous: Bill | undefined) => Promise<void>
 }) {
   const [now] = useState(() => new Date())
   const [year, setYear] = useState(bill ? Number(bill.id.slice(0, 4)) : now.getFullYear())
   const [month, setMonth] = useState(bill ? Number(bill.id.slice(5)) : now.getMonth() + 1)
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [startingBills] = useState(bills)
   const id = monthId(year, month)
-  const existing = bill ?? bills.find((entry) => entry.id === id)
+  const existing = bill ?? startingBills.find((entry) => entry.id === id)
   const currentYears = Array.from({ length: 11 }, (_, index) => now.getFullYear() + 1 - index)
   const years = Array.from(new Set([...currentYears, ...bills.map((entry) => Number(entry.id.slice(0, 4)))]))
     .sort((a, b) => b - a)
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (saving) return
     const data = new FormData(event.currentTarget)
     const amountValue = String(data.get('amount')).trim()
     const amount = amountValue === '' ? undefined : Number(amountValue)
@@ -33,15 +36,19 @@ export function BillForm({ bill, bills, onClose, onSave }: {
       return
     }
 
+    setSaving(true)
+    setError('')
     try {
-      onSave({ id, amount, units, note: note || undefined })
-    } catch {
-      setError('บันทึกไม่สำเร็จ ลองตรวจสอบพื้นที่จัดเก็บของเบราว์เซอร์แล้วบันทึกอีกครั้ง')
+      await onSave({ id, amount, units, note: note || undefined }, existing)
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'บันทึกไม่สำเร็จ กรุณาลองอีกครั้ง')
+    } finally {
+      setSaving(false)
     }
   }
 
   return (
-    <Modal title={bill ? 'แก้ไขค่าไฟ' : 'บันทึกค่าไฟ'} onClose={onClose}>
+    <Modal title={bill ? 'แก้ไขค่าไฟ' : 'บันทึกค่าไฟ'} onClose={() => { if (!saving) onClose() }}>
       <form id="bill-form" onSubmit={submit} className="bill-form">
         {bill ? (
           <p className="edit-month">{monthName(bill.id)}</p>
@@ -76,8 +83,8 @@ export function BillForm({ bill, bills, onClose, onSave }: {
         </div>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="modal-actions">
-          <button className="button secondary" type="button" onClick={onClose}>ยกเลิก</button>
-          <button className="button primary" type="submit"><Save size={19} /> บันทึกค่าไฟ</button>
+          <button className="button secondary" type="button" disabled={saving} onClick={onClose}>ยกเลิก</button>
+          <button className="button primary" type="submit" disabled={saving}><Save size={19} /> {saving ? 'กำลังบันทึก…' : 'บันทึกค่าไฟ'}</button>
         </div>
       </form>
     </Modal>
