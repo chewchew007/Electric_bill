@@ -22,10 +22,16 @@ export function BillForm({ bill, bills, onClose, onSave }: {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    const amount = Number(data.get('amount'))
+    const amountValue = String(data.get('amount')).trim()
+    const amount = amountValue === '' ? undefined : Number(amountValue)
     const unitsValue = String(data.get('units')).trim()
     const units = unitsValue === '' ? undefined : Number(unitsValue)
     const note = String(data.get('note')).trim()
+
+    if (amount === undefined && units === undefined && !note) {
+      setError('กรอกยอดค่าไฟ หน่วยไฟ หรือหมายเหตุอย่างน้อยหนึ่งช่อง')
+      return
+    }
 
     try {
       onSave({ id, amount, units, note: note || undefined })
@@ -55,8 +61,8 @@ export function BillForm({ bill, bills, onClose, onSave }: {
         )}
         {!bill && existing && <p className="existing-note" role="status">เดือนนี้มีรายการแล้ว การบันทึกจะอัปเดตรายการเดิม</p>}
         <div key={id} className="grid gap-4">
-          <label>ค่าไฟ (บาท)
-            <input name="amount" type="number" inputMode="decimal" min="0" max="999999999" step="0.01" required
+          <label>ค่าไฟ (บาท) <span>(ถ้ามี)</span>
+            <input name="amount" type="number" inputMode="decimal" min="0" max="999999999" step="0.01"
               defaultValue={existing?.amount} placeholder="เช่น 1,840" />
           </label>
           <label>หน่วยไฟ <span>(ถ้ามี)</span>

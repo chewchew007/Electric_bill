@@ -35,25 +35,29 @@ const options: ChartOptions<'bar'> = {
   },
   plugins: {
     tooltip: {
-      callbacks: { label: ({ parsed }) => `${formatNumber(parsed.x ?? 0)} บาท` },
+      callbacks: { label: ({ parsed, dataset }) => parsed.x === null ? '' : `${formatNumber(parsed.x)} ${dataset.label}` },
     },
   },
 }
 
-export function ComparisonChart({ entries }: { entries: { id: string; amount: number | null }[] }) {
+export function ComparisonChart({ entries, title, unit }: {
+  entries: { id: string; value: number | null }[]
+  title: string
+  unit: string
+}) {
   return (
     <>
-      <div className="chart-meta"><span>ค่าไฟ (บาท)</span></div>
+      <div className="chart-meta"><span>{title} ({unit})</span></div>
       <div className="chart" style={{ height: Math.max(270, entries.length * 62 + 45) }}>
         <Bar
-          aria-label="กราฟเปรียบเทียบค่าไฟของเดือนและปีที่เลือก ดูยอดและส่วนต่างได้ในรายการด้านล่าง"
+          aria-label={`กราฟเปรียบเทียบ${title} (${unit}) ดูยอดและส่วนต่างได้ในรายการด้านล่าง`}
           role="img"
           options={options}
           data={{
             labels: entries.map(({ id }) => monthName(id, true)),
             datasets: [{
-              label: 'ค่าไฟ',
-              data: entries.map(({ amount }) => amount),
+              label: unit,
+              data: entries.map(({ value }) => value),
               backgroundColor: entries.map((_, index) => index === 0 ? '#5145cc' : '#a29aef'),
               borderRadius: 7,
               borderSkipped: false,

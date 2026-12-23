@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BarChart3, Download, History as HistoryIcon, House, Smartphone, Trash2, Zap } from 'lucide-react'
 import { BillForm } from './BillForm'
-import { Comparison } from './Comparison'
+import { Comparison, type ComparisonMetric } from './Comparison'
 import { Dashboard } from './Dashboard'
 import { History } from './History'
 import { Modal } from './Modal'
@@ -32,6 +32,7 @@ export default function App() {
   const [dashboardYear, setDashboardYear] = useState<number | null>(null)
   const [historyYear, setHistoryYear] = useState('')
   const [comparison, setComparison] = useState<string[] | null>(null)
+  const [comparisonMetric, setComparisonMetric] = useState<ComparisonMetric>('amount')
   const [page, setPage] = useState(activePage)
   const [form, setForm] = useState<{ bill?: Bill } | null>(null)
   const [deletion, setDeletion] = useState<{ bill: Bill; error?: string; changed?: boolean } | null>(null)
@@ -171,7 +172,8 @@ export default function App() {
         {page === 'overview' && <Dashboard bills={bills} years={years}
           year={dashboardYear !== null && years.includes(dashboardYear) ? dashboardYear : years[0]}
           onYearChange={setDashboardYear} onAdd={() => setForm({})} canAdd={!initial.warning} />}
-        {page === 'compare' && <Comparison bills={bills} years={years} selection={comparison} onChange={setComparison} />}
+        {page === 'compare' && <Comparison bills={bills} years={years} selection={comparison} onChange={setComparison}
+          metric={comparisonMetric} onMetricChange={setComparisonMetric} />}
         {page === 'history' && <History bills={bills} years={years} year={historyYear} onYearChange={setHistoryYear}
           onEdit={(bill) => setForm({ bill })} onDelete={(bill) => setDeletion({ bill })} />}
 
@@ -187,7 +189,13 @@ export default function App() {
       {deletion && (
         <Modal title="ลบรายการค่าไฟ" onClose={() => setDeletion(null)}>
           <div className="delete-confirmation">
-            <p>ลบค่าไฟเดือน<strong>{monthName(deletion.bill.id)}</strong> ยอด <strong>{formatNumber(deletion.bill.amount)} บาท</strong> หรือไม่?</p>
+            <p>
+              ลบค่าไฟเดือน<strong>{monthName(deletion.bill.id)}</strong>
+              {deletion.bill.amount !== undefined && <> ยอด <strong>{formatNumber(deletion.bill.amount)} บาท</strong></>}
+              {deletion.bill.amount === undefined && deletion.bill.units !== undefined &&
+                <> ใช้ไฟ <strong>{formatNumber(deletion.bill.units)} หน่วย</strong></>}
+              {' '}หรือไม่?
+            </p>
             <p>เมื่อลบแล้ว รายการนี้จะหายจากประวัติและยอดสรุป</p>
             {deletion.error && <p role="alert" className="error">{deletion.error}</p>}
             <div className="modal-actions">

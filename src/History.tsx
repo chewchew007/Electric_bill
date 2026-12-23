@@ -43,7 +43,9 @@ export function History({ bills, years, year, onYearChange, onEdit, onDelete }: 
                 {bill.units !== undefined && <p>{formatNumber(bill.units)} หน่วย</p>}
                 {bill.note && <p className="bill-note">{bill.note}</p>}
               </div>
-              <strong className="bill-value">{formatNumber(bill.amount)} <span>บาท</span></strong>
+              <strong className="bill-value">
+                {bill.amount === undefined ? <span>ไม่ระบุยอด</span> : <>{formatNumber(bill.amount)} <span>บาท</span></>}
+              </strong>
               <div className="bill-actions">
                 <button className="icon-button edit-button" type="button"
                   aria-label={`แก้ไขค่าไฟ ${monthName(bill.id)}`} onClick={() => onEdit(bill)}>

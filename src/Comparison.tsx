@@ -2,16 +2,25 @@ import { ArrowDownRight, ArrowUpRight, BarChart3, ChevronDown, Minus, Plus, X } 
 import { ComparisonChart } from './ComparisonChart'
 import { formatNumber, monthId, monthName, months, type Bill } from './bills'
 
+export type ComparisonMetric = 'amount' | 'units'
+
+const metrics = {
+  amount: { label: 'เทียบราคา', title: 'ค่าไฟ', unit: 'บาท', missing: 'ไม่มียอดค่าไฟ' },
+  units: { label: 'เทียบหน่วยไฟ', title: 'การใช้ไฟ', unit: 'หน่วย', missing: 'ไม่มีข้อมูลหน่วยไฟ' },
+} as const
+
 function nextComparison(bills: Bill[], ids: string[]) {
   return bills.find(({ id }) => !ids.includes(id) && id.slice(5) === ids[0]?.slice(5)) ??
     bills.find(({ id }) => !ids.includes(id))
 }
 
-export function Comparison({ bills, years, selection, onChange }: {
+export function Comparison({ bills, years, selection, onChange, metric, onMetricChange }: {
   bills: Bill[]
   years: number[]
   selection: string[] | null
   onChange: (ids: string[]) => void
+  metric: ComparisonMetric
+  onMetricChange: (metric: ComparisonMetric) => void
 }) {
   const defaults = bills[0] ? [bills[0].id] : []
   const second = nextComparison(bills, defaults)
@@ -19,8 +28,9 @@ export function Comparison({ bills, years, selection, onChange }: {
 
   const ids = selection ?? defaults
   const periodYears = [...new Set([...years, ...ids.map((id) => Number(id.slice(0, 4)))])].sort((a, b) => b - a)
-  const entries = ids.map((id) => ({ id, amount: bills.find((bill) => bill.id === id)?.amount ?? null }))
-  const baseline = entries[0]?.amount ?? null
+  const { title, unit, missing } = metrics[metric]
+  const entries = ids.map((id) => ({ id, value: bills.find((bill) => bill.id === id)?.[metric] ?? null }))
+  const baseline = entries[0]?.value ?? null
   const next = nextComparison(bills, ids)
 
   function changePeriod(index: number, id: string) {
@@ -88,26 +98,35 @@ export function Comparison({ bills, years, selection, onChange }: {
             })}
           </div>
 
-          <ComparisonChart entries={entries} />
+          <div className="metric-options" role="group" aria-label="ประเภทกราฟ">
+            {(['amount', 'units'] as const).map((option) => (
+              <button key={option} className="button metric-button" type="button" aria-pressed={metric === option}
+                onClick={() => onMetricChange(option)}>{metrics[option].label}</button>
+            ))}
+          </div>
+
+          {entries.some(({ value }) => value !== null)
+            ? <ComparisonChart entries={entries} title={title} unit={unit} />
+            : <p className="chart-empty">{missing}ในช่วงเวลาที่เลือก</p>}
 
           <ul className="comparison-results" aria-live="polite">
-            {entries.map(({ id, amount }, index) => {
-              const difference = amount === null || baseline === null
+            {entries.map(({ id, value }, index) => {
+              const difference = value === null || baseline === null
                 ? null
-                : (Math.round(amount * 100) - Math.round(baseline * 100)) / 100
+                : (Math.round(value * 100) - Math.round(baseline * 100)) / 100
               const Trend = difference === null || difference === 0 ? Minus : difference < 0 ? ArrowDownRight : ArrowUpRight
               return (
                 <li key={id}>
                   <div>
                     <h3>{monthName(id)}</h3>
-                    <p>{amount === null ? 'ยังไม่มีรายการค่าไฟ' : `${formatNumber(amount)} บาท`}</p>
+                    <p>{value === null ? missing : `${formatNumber(value)} ${unit}`}</p>
                   </div>
                   {index === 0 ? <span className="reference-label">รายการอ้างอิง</span> : (
                     <span className={`difference ${difference !== null && difference < 0 ? 'difference-down' : ''}`}>
                       <Trend size={18} />
                       {difference === null ? 'ข้อมูลเปรียบเทียบไม่ครบ'
                         : difference === 0 ? 'เท่ากับรายการอ้างอิง'
-                          : `${difference > 0 ? 'สูงกว่า' : 'ต่ำกว่า'} ${formatNumber(Math.abs(difference))} บาท`}
+                          : `${difference > 0 ? 'สูงกว่า' : 'ต่ำกว่า'} ${formatNumber(Math.abs(difference))} ${unit}`}
                     </span>
                   )}
                 </li>

@@ -133,6 +133,11 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .period-controls { @apply flex flex-wrap items-center gap-2; }
 .chart-meta { @apply mt-5 px-1 text-[14px] text-muted; }
 .chart { @apply relative mt-2; }
+.metric-options { @apply mt-5 inline-flex flex-wrap gap-1 rounded-[14px] p-1; background: #eeecff; }
+.metric-button { @apply min-h-11 text-[15px] text-accent; }
+.metric-button:hover { background: #e4dfff; }
+.metric-button[aria-pressed="true"] { background: #5145cc; color: white; }
+.chart-empty { @apply mt-4 grid min-h-[116px] place-items-center rounded-xl p-3 text-center; background: #f7f7fc; }
 .comparison-results { @apply mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3; }
 .comparison-results li { @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border px-3 py-2.5; border-color: #e9e7f3; }
 .comparison-results h3 { @apply font-bold; }

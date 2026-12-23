@@ -1,6 +1,6 @@
 export type Bill = {
   id: string
-  amount: number
+  amount?: number
   units?: number
   note?: string
 }
@@ -37,9 +37,10 @@ export function isBill(value: unknown): value is Bill {
   if (!value || typeof value !== 'object') return false
   const { id, amount, units, note } = value as Partial<Bill>
   return typeof id === 'string' && monthIdPattern.test(id) &&
-    typeof amount === 'number' && Number.isFinite(amount) && amount >= 0 &&
+    (amount === undefined || (typeof amount === 'number' && Number.isFinite(amount) && amount >= 0)) &&
     (units === undefined || (typeof units === 'number' && Number.isFinite(units) && units >= 0)) &&
-    (note === undefined || typeof note === 'string')
+    (note === undefined || typeof note === 'string') &&
+    (amount !== undefined || units !== undefined || Boolean(note?.trim()))
 }
 
 export function sortBills(bills: Bill[]) {

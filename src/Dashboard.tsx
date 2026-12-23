@@ -13,7 +13,8 @@ export function Dashboard({ bills, years, year, onYearChange, onAdd, canAdd }: {
   const yearlyBills = new Map(bills
     .filter((bill) => Number(bill.id.slice(0, 4)) === year)
     .map((bill) => [bill.id, bill]))
-  const total = [...yearlyBills.values()].reduce((sum, bill) => sum + Math.round(bill.amount * 100), 0) / 100
+  const amounts = [...yearlyBills.values()].flatMap(({ amount }) => amount === undefined ? [] : [amount])
+  const total = amounts.reduce((sum, amount) => sum + Math.round(amount * 100), 0) / 100
 
   return (
     <>
@@ -24,7 +25,9 @@ export function Dashboard({ bills, years, year, onYearChange, onAdd, canAdd }: {
             {latest ? (
               <>
                 <p className="latest-month">{monthName(latest.id)}</p>
-                <p className="latest-amount">{formatNumber(latest.amount)} <span>บาท</span></p>
+                {latest.amount === undefined
+                  ? <p className="latest-units">ไม่ระบุยอดค่าไฟ</p>
+                  : <p className="latest-amount">{formatNumber(latest.amount)} <span>บาท</span></p>}
                 {latest.units !== undefined && <p className="latest-units"><Zap size={16} /> ใช้ไฟ {formatNumber(latest.units)} หน่วย</p>}
               </>
             ) : (
@@ -47,7 +50,7 @@ export function Dashboard({ bills, years, year, onYearChange, onAdd, canAdd }: {
           <span className="section-icon"><CalendarDays size={22} /></span>
           <div>
             <h2 id="quick-heading">บันทึกค่าไฟ</h2>
-            <p>เพิ่มยอดจากบิลค่าไฟประจำเดือน</p>
+            <p>เพิ่มยอดค่าไฟหรือหน่วยไฟประจำเดือน</p>
           </div>
           <button className="button primary add-button" type="button" disabled={!canAdd} onClick={onAdd}>
             <Plus size={23} /> เพิ่มรายการ
@@ -73,8 +76,10 @@ export function Dashboard({ bills, years, year, onYearChange, onAdd, canAdd }: {
           </label>
         </div>
         <div className="year-total">
-          <span>ยอดรวมที่บันทึกไว้</span>
-          <strong>{formatNumber(total)} <span>บาท</span></strong>
+          <span>ยอดรวมค่าไฟจาก {amounts.length} เดือน</span>
+          {amounts.length > 0
+            ? <strong>{formatNumber(total)} <span>บาท</span></strong>
+            : <span>ยังไม่มียอดค่าไฟ</span>}
         </div>
         <ul className="month-grid">
           {months.map((name, index) => {
@@ -84,7 +89,9 @@ export function Dashboard({ bills, years, year, onYearChange, onAdd, canAdd }: {
                 <h3>{name}</h3>
                 {bill ? (
                   <>
-                    <p className="month-amount">{formatNumber(bill.amount)} <span>บาท</span></p>
+                    {bill.amount === undefined
+                      ? <p className="month-empty">ไม่ระบุยอดค่าไฟ</p>
+                      : <p className="month-amount">{formatNumber(bill.amount)} <span>บาท</span></p>}
                     {bill.units !== undefined && <p>{formatNumber(bill.units)} หน่วย</p>}
                   </>
                 ) : <p className="month-empty">ยังไม่มีบันทึก</p>}
