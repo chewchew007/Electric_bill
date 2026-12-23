@@ -36,7 +36,7 @@ npm run preview
 
 1. จากเว็บเดิมกด **ส่งออกข้อมูลสำรอง** เก็บไฟล์ JSON ไว้ก่อนเปลี่ยนที่เก็บข้อมูล
 2. ใน Firebase Console ให้สร้างหรือเลือกโปรเจกต์ของแอปค่าไฟบ้าน แล้วสร้าง Cloud Firestore ฐานข้อมูลเริ่มต้นใน Production mode
-3. ลงทะเบียน Web app ใน Project settings → Your apps คัดลอก **ค่าของเว็บ** `apiKey`, `authDomain`, `projectId`, `appId` ลงใน `.env.local` ตามชื่อใน `.env.example`
+3. ลงทะเบียน Web app ใน Project settings → Your apps แล้วเก็บค่าของเว็บใน `.env.local` โดยใช้ `VITE_FIREBASE_API_KEY` สำหรับ `apiKey`, `VITE_FIREBASE_AUTH_DOMAIN` สำหรับ `authDomain`, `VITE_FIREBASE_PROJECT_ID` สำหรับ `projectId` และ `VITE_FIREBASE_APP_ID` สำหรับ `appId`
 4. ใช้ Project ID ของโปรเจกต์นี้ตอนเปิด Anonymous Auth, deploy กฎ และ deploy หน้าเว็บ
 
 ```powershell
